@@ -1,116 +1,108 @@
-# Katydid Jumping Paper
+# Katydid Jumping Dataset and Analysis
 
-This repository contains the data and analysis workflow used to study katydid jumping trajectories for a paper-style figure generation pipeline. The project combines trajectory coordinate CSV files, a metadata sheet, and a Jupyter notebook to compute kinematic quantities and generate plots.
+This repository contains high-speed-video recordings, tracked position data,
+trial metadata, kinematic measurements, and statistical analyses for a study of
+katydid jumping.
 
-## Overview
+## Repository contents
 
-The workflow in this repository includes:
+| Path | Description |
+|---|---|
+| [`Code.ipynb`](Code.ipynb) | Jupyter notebook for kinematic calculations, mixed-effects and individual-level statistics, and figure generation |
+| [`JumpKinematics.csv`](JumpKinematics.csv) | Main trial-level metadata and derived kinematics table (764 trials) |
+| [`CSV files with position coordinates/`](CSV%20files%20with%20position%20coordinates/) | Tracked head and abdomen coordinates for 764 trials |
+| [`mp4 videos/`](mp4%20videos/) | Source high-speed videos (766 files) |
+| [`Statistics_IndividualLevelRegressions_Summary.csv`](Statistics_IndividualLevelRegressions_Summary.csv) | Individual-level linear regression summaries |
+| [`Statistics_MixedEffectsModel_Summary.csv`](Statistics_MixedEffectsModel_Summary.csv) | Mixed-effects model coefficients and fit summaries |
 
-- Processing position-coordinate CSV files from high-speed video tracking
-- Calculating derived metrics such as:
-  - take-off speed
-  - take-off angle
-  - target distance
-  - target angle
-  - center-of-mass motion
-  - body angle time series
-- Producing publication-style figures for analysis and visualization
+## Experimental data
 
-## Repository structure
+The main table describes distance and angle experiments, individual identity,
+body measurements, target geometry, recording timing, trial conditions, and
+derived kinematic variables.
 
-- `Katydid plots for paper.ipynb` – main Jupyter notebook containing the analysis and plotting code
-- `Katydid distance and angle.csv` – metadata and derived results table for the experiments
-- `CSV files with position coordinates/` – folder containing per-trial trajectory CSV files
+Important columns include:
 
-## Data description
+- `Individual ID`, `Experiment`, `filename`, `Mode`, `Condition`, and `Use for analysis`
+- `bodylength(mm)`, `mass(g)`, `AL`, `framerate(Hz)`, and `pixelsize(m)`
+- `start_takeoff(ms)`, `takeofftime(ms)`, and `touchdown(ms)`
+- `TakeOffSpeed`, `TakeOffAngle`, `TargetDistance`, and `TargetAngle`
+- `Speed_TimeSeries`, `Angle_TimeSeries`, and `BodyAngle_TimeSeries`
+- `COM_x`, `COM_y`, body-angle values, leg angles, and ground-reaction vectors
 
-The CSV files in the `CSV files with position coordinates/` folder contain frame-by-frame tracking coordinates for katydid body points. The metadata file links each trial to its corresponding CSV and includes experiment information such as:
+The coordinate CSV files contain four columns:
 
-- individual ID
-- experiment type
-- target geometry
-- timing information
-- pixel size
-- body mass
-- frame rate
+```text
+Head_x,Head_y,Abdomen_x,Abdomen_y
+```
 
-## Analysis workflow
+Coordinate values are stored in image pixels. The `filename` column in
+`JumpKinematics.csv` identifies the matching coordinate CSV; for example,
+`Katydid10_40a_0.9650g_13-02-2025.csv`.
 
-The notebook performs the following steps:
+## Analysis notebook
 
-1. Loads the metadata table and trial CSV files
-2. Applies a Butterworth low-pass filter to the tracking data
-3. Computes center-of-mass position and motion-derived quantities
-4. Estimates take-off speed and angle from the relevant time point
-5. Calculates target distance and angle relative to the starting position
-6. Generates plots for the paper and saves them as image files
+The notebook is organized into analysis and figure-generation sections:
 
-## Requirements
+- Distance-experiment kinematics and figures
+- Angle-experiment kinematics and figures
+- Body-angle, leg-angle, ground-reaction, jump-duration, center-of-mass, and
+  acceleration analyses
+- Individual-level ordinary least-squares regressions
+- Mixed-effects models with individual ID as the grouping variable
+- Summary tables for the Figures 2-5 analyses
 
-The analysis is written in Python and relies on the following libraries:
+The notebook reads `JumpKinematics.csv` from the repository root and writes
+PNG/SVG figures and statistical summary CSV files to the notebook's working
+directory.
 
-- `numpy`
-- `pandas`
-- `scipy`
-- `matplotlib`
-- `seaborn`
-- `Pillow` (for smooth zoom in the leg angle digitizer)
-
-A typical Python environment with Jupyter installed should be sufficient.
+Because the notebook includes repeated plotting and analysis sections, run it
+from top to bottom in a clean Jupyter kernel. Keep the repository paths
+unchanged unless you update the CSV paths in the relevant cells.
 
 ## How to run
 
-1. Open the repository in Jupyter Notebook or VS Code with the Python extension
-2. Launch `Katydid plots for paper.ipynb`
-3. Run the cells in order
-4. The notebook will compute the derived metrics and generate figures
-
-## Leg angle digitizer
-
-Run `python leg_angle_digitizer.py` to open the threshold-frame digitizer. It
-starts in the `Extracted threshold frames/` folder; use **Open image…** to choose
-another PNG. Images are displayed at their original pixel resolution, with
-scrollbars for large frames. Scroll over the image to zoom around the pointer;
-press **R** or click **Reset zoom** to return to 100%. Click the right leg base,
-joint, and tip, followed by the left leg base, joint, and tip. Use **Undo point**
-or **Clear points** to correct selections.
-
-The app displays each knee's interior base-joint-tip angle and the signed angle
-from the rightward horizontal to the tip-to-base vector (positive angles point
-upward in the image). **Save results…** exports a CSV for all fully digitized
-frames in the current session and a folder of standalone annotated SVGs. Smooth
-image zoom uses Pillow; install it in the active Python environment with
-`python -m pip install Pillow` if it is missing.
-
-To review and correct the existing start-frame digitizations, run
-`python start_leg_digitizer.py`. It loads `K_ALL_start.csv` and the matching PNGs
-from `Extracted threshold frames/` beside the script. Select a point name, then
-click the image to set or move that point. The right leg is cyan and the left
-leg is orange. Use **Clear right leg** or **Clear left leg** when a leg is not
-digitized; cleared coordinates and angles are saved as blank CSV cells. **Save
-K_ALL_start.csv** updates the original CSV and recalculates the knee and
-tip-to-base angles for edited legs. The app does not save annotated images.
-The same app can edit take-off digitizations by passing the matching CSV and
-image folder, for example:
+Create a Python environment and install Jupyter plus the packages used by the
+notebook:
 
 ```powershell
-python start_leg_digitizer.py --csv K_ALL_takeoff.csv --images "Extracted take-off frames"
+python -m pip install jupyter numpy pandas scipy matplotlib seaborn statsmodels plotly
 ```
 
-To extract the frame at `start_takeoff(ms)` for each trial and overlay the
-head-to-abdomen line (yellow), right leg (cyan), and left leg (magenta), run
-`python make_start_takeoff_overlays.py`. To do the same at `takeofftime(ms)`
-using the take-off leg coordinates, run
-`python make_start_takeoff_overlays.py --phase takeoff`. The annotated PNGs are
-written to `Start_takeoff_overlays/` or `Takeoff_overlays/`, respectively; the
-source videos and CSV files are not changed.
+From the repository root:
 
-## Notes
+```powershell
+jupyter notebook Code.ipynb
+```
 
-- The notebook is designed for reproducible analysis and figure generation from the provided CSV data
-- Some outputs are saved as `.png` and `.svg` figures
-- The repository is best suited for scientific data analysis and visualization workflows
+Alternatively, open `Code.ipynb` in VS Code and select a Python kernel. Run all
+cells, or run the sections needed for a particular figure or analysis.
+
+## Reproducing the outputs
+
+1. Start with `JumpKinematics.csv` as the primary analysis table.
+2. Use the `Use for analysis` column to restrict trials where a plot or model
+   applies the inclusion criterion.
+3. Run the relevant notebook section. The notebook filters by `Experiment`,
+   `Individual ID`, `Condition`, and the selected kinematic variables.
+4. Use the generated PNG/SVG files for vector or raster figure export.
+5. Use or refresh the two CSV summary files after rerunning the statistics
+   sections.
+
+## Statistics
+
+The repository includes two processed statistical outputs:
+
+- `Statistics_IndividualLevelRegressions_Summary.csv` contains OLS regression
+  results for individual katydids.
+- `Statistics_MixedEffectsModel_Summary.csv` contains mixed-effects model
+  summaries, including coefficients, standard errors, confidence intervals,
+  variance components, likelihood, observation count, and group count.
+
+The `Code.ipynb` notebook contains the code that performs these fits and
+generates the corresponding figures.
 
 ## License
 
-No explicit license is included in this repository. Please contact the repository owner for reuse or redistribution terms.
+No explicit license is included. Reuse, redistribution, or publication of these
+data and analyses requires permission from the repository owner.
